@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Massive Scrolling Portfolio (Responsive)</title>
+    
+    <style>
+        /* =========================================
+           BASE & TYPOGRAPHY
+           ========================================= */
+        @import url('https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;600;700&family=Inter:wght@300;400;500&display=swap');
+
+        :root {
+            --bg: #030303;
+            --text: #ffffff;
+            --muted: #666666;
+            --accent: #ff3366;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: default;
+        }
+
+        /* LENIS SMOOTH SCROLLING FIXES */
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto; }
+        .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+        .lenis.lenis-stopped { overflow: hidden; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, .display-font {
+            font-family: 'Clash Display', sans-serif;
+            text-transform: uppercase;
+        }
+
+        /* =========================================
+           WEBGL BACKGROUND
+           ========================================= */
+        #webgl-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; 
+            height: 100dvh; /* dvh fixes mobile browser bar jumping */
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* =========================================
+           SECTIONS LAYOUT
+           ========================================= */
+        .wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        section {
+            width: 100vw;
+            position: relative;
+        }
+
+        /* 1. HERO SECTION */
+        .hero {
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 5vw;
+            padding-bottom: 10dvh;
+        }
+
+        .hero-title {
+            /* Lowered the minimum size for small mobile screens */
+            font-size: clamp(3rem, 12vw, 15rem); 
+            font-weight: 700;
+            line-height: 0.9;
+            letter-spacing: -0.02em;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(0.9rem, 4vw, 2rem);
+            color: var(--accent);
+            margin-top: 2rem;
+            max-width: 600px;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 3rem;
+            right: 5vw;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 50px;
+            background: rgba(255,255,255,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scroll-line::after {
+            content: '';
+            position: absolute;
+            top: -100%; left: 0; width: 100%; height: 100%;
+            background: var(--accent);
+            animation: scrollDown 2s infinite ease-in-out;
+        }
+
+        @keyframes scrollDown {
+            0% { top: -100%; }
+            100% { top: 100%; }
+        }
+
+        /* 2. MANIFESTO (LONG SCROLL TEXT) */
+        .manifesto {
+            min-height: 150dvh;
+            display: flex;
+            align-items: center;
+            padding: 0 5vw;
+        }
+
+        .manifesto-text {
+            font-size: clamp(1.5rem, 6vw, 5rem);
+            line-height: 1.2;
+            font-weight: 600;
+            max-width: 1400px;
+            color: rgba(255, 255, 255, 0.1);
+            background: linear-gradient(to right, #fff, #fff);
+            background-size: 0% 100%;
+            background-repeat: no-repeat;
+            background-clip: text;
+            -webkit-background-clip: text;
+            transition: background-size 0.1s ease;
+        }
+
+        /* 3. CAPABILITIES / SERVICES GRID */
+        .capabilities {
+            padding: 10rem 5vw;
+            background: linear-gradient(to bottom, transparent, rgba(10,10,10,0.9));
+        }
+
+        .section-header {
+            font-size: clamp(2.5rem, 7vw, 8rem);
+            margin-bottom: 5rem;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 2rem;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 4rem;
+        }
+
+        .service-card {
+            padding: 3rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transform: translateY(50px);
+        }
+
+        .service-card h3 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent);
+        }
+
+        .service-card p {
+            color: var(--muted);
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        /* 4. HORIZONTAL SCROLL SECTION */
+        .horizontal-section {
+            height: 400dvh;
+            position: relative;
+        }
+
+        .sticky-wrap {
+            position: sticky;
+            top: 0;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+
+        .horizontal-content {
+            display: flex;
+            gap: 5vw;
+            padding: 0 5vw;
+            height: 70dvh;
+            will-change: transform;
+        }
+
+        .project-panel {
+            width: 60vw;
+            height: 100%;
+            flex-shrink: 0;
+            background: #111;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 3rem;
+        }
+
+        .bg-1 { background: linear-gradient(45deg, #1a0033, #000000); }
+        .bg-2 { background: linear-gradient(45deg, #001a33, #000000); }
+        .bg-3 { background: linear-gradient(45deg, #33001a, #000000); }
+        .bg-4 { background: linear-gradient(45deg, #1a3300, #000000); }
+
+        .project-panel h2 {
+            font-size: clamp(1.5rem, 6vw, 4rem);
+            z-index: 2;
+        }
+
+        .project-panel p {
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            color: var(--accent);
+            z-index: 2;
+        }
+
+        /* 5. GIANT FOOTER */
+        .footer {
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: #000;
+        }
+
+        .footer h2 {
+            font-size: clamp(3rem, 15vw, 20rem);
+            color: transparent;
+            -webkit-text-stroke: 2px rgba(255, 255, 255, 0.2);
+            transition: -webkit-text-stroke 0.5s, color 0.5s;
+        }
+
+        .footer h2:hover {
+            color: var(--text);
+            -webkit-text-stroke: 0px transparent;
+        }
+
+        .footer-links {
+            margin-top: 5rem;
+            display: flex;
+            gap: 3rem;
+            flex-wrap: wrap; /* Allows links to wrap on small screens */
+            justify-content: center;
+        }
+
+        .footer-links a {
+            color: var(--text);
+            text-decoration: none;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .footer-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px; left: 0; width: 0%; height: 2px;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+
+        .footer-links a:hover::after {
+            width: 100%;
+        }
+
+        /* =========================================
+           MOBILE & TABLET RESPONSIVE QUERIES
+           ========================================= */
+        @media (max-width: 768px) {
+            /* Reduce massive padding gaps for mobile */
+            .capabilities { padding: 5rem 5vw; }
+            .section-header { margin-bottom: 3rem; }
+            
+            /* Make Grid more compact */
+            .grid-layout { gap: 2rem; }
+            .service-card { padding: 2rem; }
+            .service-card h3 { font-size: 1.5rem; }
+            .service-card p { font-size: 1rem; }
+
+            /* Horizontal Panels need to take up more of the screen on mobile */
+            .horizontal-content { height: 60dvh; gap: 8vw; }
+            .project-panel { 
+                width: 85vw; /* Fills most of the mobile screen */
+                padding: 2rem; 
+            }
+
+            /* Adjust Hero layout slightly for strict portrait mode */
+            .hero { justify-content: center; }
+            .scroll-indicator { bottom: 2rem; right: 50%; transform: translateX(50%); flex-direction: column; gap: 0.5rem; }
+            .scroll-line { height: 40px; }
+            
+            /* Footer padding adjustments */
+            .footer-links { margin-top: 2rem; gap: 1.5rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="webgl-container"></div>
+
+    <main class="wrapper">
+        
+        <section class="hero">
+            <div>
+                <h1 class="hero-title anim-hero">CREATIVE</h1>
+                <h1 class="hero-title anim-hero">ENGINEERING</h1>
+                <p class="hero-subtitle anim-hero-sub">Scroll down to explore the depths of digital experience design.</p>
+            </div>
+            <div class="scroll-indicator anim-hero-sub">
+                <span>Scroll</span>
+                <div class="scroll-line"></div>
+            </div>
+        </section>
+
+        <section class="manifesto" id="manifesto-section">
+            <p class="manifesto-text display-font" id="manifesto-text">
+                WE DO NOT JUST BUILD WEBSITES. WE ARCHITECT IMMERSIVE DIGITAL ENVIRONMENTS. 
+                BY COMBINING ADVANCED MATHEMATICS, WEBGL SHADERS, AND FLAWLESS MOTION DESIGN, 
+                WE PUSH THE BROWSER BEYOND ITS LIMITS.
+            </p>
+        </section>
+
+        <section class="capabilities">
+            <h2 class="section-header">Expertise</h2>
+            <div class="grid-layout" id="capabilities-grid">
+                <div class="service-card">
+                    <h3>01. WebGL & 3D</h3>
+                    <p>Creating custom Three.js environments, GLSL fragment shaders, and particle simulations that run at a smooth 60FPS directly in the user's browser.</p>
+                </div>
+                <div class="service-card">
+                    <h3>02. Motion UI</h3>
+                    <p>Designing butter-smooth scrolling experiences, parallax effects, and complex timeline animations using AnimeJS and modern CSS algorithms.</p>
+                </div>
+                <div class="service-card">
+                    <h3>03. Frontend Arch</h3>
+                    <p>Building scalable, component-driven architectures using React, Next.js, and headless CMS structures for lightning-fast delivery.</p>
+                </div>
+                <div class="service-card">
+                    <h3>04. Web3 / dApps</h3>
+                    <p>Connecting immersive frontends to blockchain protocols, crafting beautiful user interfaces for decentralized finance and smart contracts.</p>
+                </div>
+                <div class="service-card">
+                    <h3>05. Optimization</h3>
+                    <p>Deep performance auditing, asset compression, and lazy-loading strategies to ensure heavy visual sites load instantly on all devices.</p>
+                </div>
+                <div class="service-card">
+                    <h3>06. Direction</h3>
+                    <p>Providing art direction, typography selection, and UI/UX wireframing to ensure the final product looks like a multi-million dollar brand.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="horizontal-section" id="horizontal-section">
+            <div class="sticky-wrap">
+                <div class="horizontal-content" id="horizontal-content">
+                    
+                    <div class="project-panel bg-1">
+                        <h2>PROJECT AURORA</h2>
+                        <p>Interactive Data Viz</p>
+                    </div>
+                    <div class="project-panel bg-2">
+                        <h2>NEON PROTOCOL</h2>
+                        <p>Web3 Trading Platform</p>
+                    </div>
+                    <div class="project-panel bg-3">
+                        <h2>SYMMETRY</h2>
+                        <p>E-Commerce Architecture</p>
+                    </div>
+                    <div class="project-panel bg-4">
+                        <h2>THE VOID</h2>
+                        <p>WebGL Game Experience</p>
+                    </div>
+                    <div class="project-panel" style="background: transparent; border: none; width: 10vw;"></div>
+
+                </div>
+            </div>
+        </section>
+
+        <section class="footer">
+            <h2>LET'S TALK</h2>
+            <div class="footer-links">
+                <a href="#">Twitter</a>
+                <a href="#">LinkedIn</a>
+                <a href="#">GitHub</a>
+                <a href="#">Email</a>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+
+    <script>
+        /* =========================================================================
+           1. LENIS SMOOTH SCROLLING SETUP
+           ========================================================================= */
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            gestureDirection: 'vertical',
+            smooth: true,
+            touchMultiplier: 2 // Makes touch scrolling feel a bit faster/responsive
+        });
+
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        /* =========================================================================
+           2. THREE.JS: SCROLL-REACTIVE TERRAIN FLIGHT
+           ========================================================================= */
+        let camera, scene, renderer, terrain;
+
+        const initThreeJS = () => {
+            const container = document.getElementById('webgl-container');
+            
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x030303, 0.015);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.set(0, 10, 50);
+
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Limits pixel ratio for performance on high-end phones
+            container.appendChild(renderer.domElement);
+
+            const geometry = new THREE.PlaneGeometry(200, 400, 60, 120);
+            geometry.rotateX(-Math.PI / 2);
+
+            const vertices = geometry.attributes.position.array;
+            for (let i = 0; i < vertices.length; i += 3) {
+                const x = vertices[i];
+                const z = vertices[i + 2];
+                vertices[i + 1] = (Math.sin(x * 0.1) * Math.cos(z * 0.1)) * 10 + 
+                                  (Math.sin(x * 0.05) * Math.cos(z * 0.05)) * 15;
+            }
+            geometry.computeVertexNormals();
+
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xff3366,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.15
+            });
+
+            terrain = new THREE.Mesh(geometry, material);
+            scene.add(terrain);
+
+            const render = () => {
+                renderer.render(scene, camera);
+                requestAnimationFrame(render);
+            };
+            render();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+
+        /* =========================================================================
+           3. ADVANCED SCROLL LOGIC (Tied to Lenis)
+           ========================================================================= */
+        const initScrollLogic = () => {
+            const manifestoSection = document.getElementById('manifesto-section');
+            const manifestoText = document.getElementById('manifesto-text');
+            const horizontalSection = document.getElementById('horizontal-section');
+            const horizontalContent = document.getElementById('horizontal-content');
+
+            lenis.on('scroll', (e) => {
+                const scrollY = e.animatedScroll;
+                
+                // --- A. Move 3D Camera Forward ---
+                if (camera) {
+                    camera.position.z = 50 - (scrollY * 0.05);
+                    camera.position.x = Math.sin(scrollY * 0.001) * 5; 
+                    camera.lookAt(0, 0, camera.position.z - 20);
+                }
+
+                // --- B. Text Reveal Effect (Manifesto) ---
+                const manRect = manifestoSection.getBoundingClientRect();
+                if(manRect.top < window.innerHeight && manRect.bottom > 0) {
+                    let progress = (window.innerHeight - manRect.top) / (window.innerHeight + manRect.height);
+                    let percentage = Math.max(0, Math.min(100, progress * 150)); 
+                    manifestoText.style.backgroundSize = `${percentage}% 100%`;
+                }
+
+                // --- C. Horizontal Scrolling Portfolio ---
+                const horizRect = horizontalSection.getBoundingClientRect();
+                if (horizRect.top <= 0 && horizRect.bottom >= window.innerHeight) {
+                    const scrollProgress = Math.abs(horizRect.top) / (horizRect.height - window.innerHeight);
+                    // The width dynamically calculates, meaning it perfectly adapts to the CSS mobile widths!
+                    const maxSlide = horizontalContent.scrollWidth - window.innerWidth;
+                    horizontalContent.style.transform = `translateX(-${scrollProgress * maxSlide}px)`;
+                } else if (horizRect.top > 0) {
+                    horizontalContent.style.transform = `translateX(0px)`;
+                }
+            });
+        };
+
+        /* =========================================================================
+           4. ANIME.JS TRIGGERED REVEALS
+           ========================================================================= */
+        const initAnimeAnimations = () => {
+            const tl = anime.timeline({ easing: 'easeOutExpo' });
+            tl.add({
+                targets: '.anim-hero',
+                translateY: [100, 0],
+                opacity: [0, 1],
+                duration: 1500,
+                delay: anime.stagger(200)
+            })
+            .add({
+                targets: '.anim-hero-sub',
+                opacity: [0, 1],
+                duration: 1000
+            }, '-=1000');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        anime({
+                            targets: '.service-card',
+                            translateY: [50, 0],
+                            opacity: [0, 1],
+                            duration: 1000,
+                            delay: anime.stagger(150),
+                            easing: 'easeOutCubic'
+                        });
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            observer.observe(document.getElementById('capabilities-grid'));
+        };
+
+        /* =========================================================================
+           INITIALIZE EVERYTHING
+           ========================================================================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                initThreeJS();
+                initScrollLogic();
+                initAnimeAnimations();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
